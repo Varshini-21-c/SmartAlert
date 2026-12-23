@@ -1,0 +1,39 @@
+# yaml-language-server: $schema=https://coderabbit.ai/integrations/schema.v2.json
+language: en-US
+reviews:
+  profile: chill
+  auto_approvals:
+    enabled: false
+  request_changes_workflow: false
+  high_level_summary: true
+  high_level_summary_in_walkthrough: true
+  poem: false
+  auto_review:
+    enabled: true
+    drafts: false
+    auto_incremental_review: true
+    ignore_usernames:
+      - "dependabot[bot]"
+  path_instructions:
+    - path: "Frontend/src/**/*.{js,jsx}"
+      instructions: >
+        Review React effects, stale state, failed requests, loading states,
+        keyboard accessibility and exposure of secrets in client bundles.
+        Recommend regression tests for concrete failures.
+    - path: "Backend/SmartAlert/SmartAlert/src/**/*.java"
+      instructions: >
+        Check Spring request validation, authorization, parameterized SQL,
+        transaction boundaries, resource use and safe error responses.
+        Identify missing tests for changed behavior.
+    - path: "Backend/SmartAlert/SmartAlert/src/main/resources/db/migration/**/*.sql"
+      instructions: >
+        Flag edits to applied Flyway migrations. Check PostgreSQL compatibility,
+        locks, data loss and safe rollout with the previous API revision.
+    - path: ".github/workflows/*.{yml,yaml}"
+      instructions: >
+        Check token permissions, untrusted pull request inputs, secret exposure
+        and whether deployment still requires successful checks on main.
+    - path: "**/Dockerfile"
+      instructions: >
+        Check Java runtime compatibility, build context, non-root execution
+        and whether credentials or unnecessary files enter image layers.
