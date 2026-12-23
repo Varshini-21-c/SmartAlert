@@ -14,7 +14,7 @@
     "react-dom": "^19.3.1"
   },
   "devDependencies": {
-    "eslint": "^9.39.5",
+    "eslint": "^10.17.0",
     "eslint-plugin-react": "^7.37.5",
     "vite": "^8.4.5"
   },
