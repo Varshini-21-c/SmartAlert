@@ -54,7 +54,7 @@ jobs:
         run: |
           docker run -d --name api -p 8080:8080 smartalert
           trap 'docker logs api' EXIT
-          curl -fsS --retry 15 --retry-connrefused --retry-delay 2 \
+          curl -fsS --retry 15 --retry-all-errors --retry-delay 2 \
             -H 'Origin: http://localhost:5173' -D headers \
             http://localhost:8080/api/health | jq -e '.status == "UP"'
           grep -qi '^Access-Control-Allow-Origin: http://localhost:5173' headers
