@@ -1,0 +1,13 @@
+services:
+  - type: web
+    name: smartalert-api
+    runtime: docker
+    plan: free
+    branch: main
+    autoDeployTrigger: off
+    rootDir: Backend/SmartAlert/SmartAlert
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /api/health
+    envVars:
+      - key: FRONTEND_ORIGIN
+        sync: false
