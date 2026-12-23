@@ -3,11 +3,18 @@ services:
     name: smartalert-api
     runtime: docker
     plan: free
+    region: singapore
     branch: main
     autoDeployTrigger: off
     rootDir: Backend/SmartAlert/SmartAlert
     dockerfilePath: ./Dockerfile
     healthCheckPath: /api/health
     envVars:
+      - key: SPRING_DATASOURCE_URL
+        sync: false
+      - key: SPRING_DATASOURCE_USERNAME
+        sync: false
+      - key: SPRING_DATASOURCE_PASSWORD
+        sync: false
       - key: FRONTEND_ORIGIN
         sync: false
