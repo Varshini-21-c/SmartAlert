@@ -1,0 +1,104 @@
+name: SmartAlert
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main, 'setup/**']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  frontend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: Frontend
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: Frontend/package-lock.json
+      - run: npm ci
+      - run: npm run lint
+      - run: npm test
+      - run: npm audit --audit-level=high
+      - run: npm run build
+        env:
+          VITE_API_URL: ${{ vars.API_URL }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: site
+          path: Frontend/dist
+          retention-days: 1
+          if-no-files-found: error
+
+  backend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: Backend/SmartAlert/SmartAlert
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: maven
+      - run: bash mvnw -B -ntp verify
+      - run: docker build -t smartalert .
+      - name: Check container and browser access
+        run: |
+          docker run -d --name api -p 8080:8080 smartalert
+          trap 'docker logs api' EXIT
+          curl -fsS --retry 15 --retry-connrefused --retry-delay 2 \
+            -H 'Origin: http://localhost:5173' -D headers \
+            http://localhost:8080/api/health | jq -e '.status == "UP"'
+          grep -qi '^Access-Control-Allow-Origin: http://localhost:5173' headers
+
+  deploy:
+    needs: [frontend, backend]
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && vars.DEPLOY_ENABLED == 'true'
+    concurrency: smartalert-production
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      API_URL: ${{ vars.API_URL }}
+      PROJECT: ${{ vars.PAGES_PROJECT }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - uses: actions/download-artifact@v4
+        with:
+          name: site
+          path: dist
+      - name: Check deployment configuration and latest main
+        env:
+          TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          test -n "$TOKEN" && test -n "$PROJECT" && test -n "$CLOUDFLARE_ACCOUNT_ID" || exit 1
+          [[ "$API_URL" == https://* && "$API_URL" != */ ]]
+          test "$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)" = "$GITHUB_SHA"
+      - name: Deploy API and wait for this revision
+        env:
+          HOOK: ${{ secrets.RENDER_DEPLOY_HOOK }}
+        run: |
+          test -n "$HOOK"
+          curl -fsS -X POST "${HOOK}&ref=${GITHUB_SHA}" > /dev/null
+          for i in {1..60}; do
+            if curl -fsS --max-time 8 "$API_URL/api/health" | jq -e --arg sha "$GITHUB_SHA" '.status == "UP" and .revision == $sha'; then
+              exit 0
+            fi
+            sleep 10
+          done
+          exit 1
+      - name: Publish tested frontend
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: npx --yes wrangler@4 pages deploy dist --project-name="$PROJECT" --branch=main --commit-hash="$GITHUB_SHA"
