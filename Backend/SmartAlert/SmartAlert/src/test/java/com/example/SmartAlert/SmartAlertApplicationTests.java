@@ -7,7 +7,8 @@ import org.springframework.boot.test.context.SpringBootTest;
 class SmartAlertApplicationTests {
 
 	@Test
-	void contextLoads() {
+	void migratedSchemaIsAvailable(@org.springframework.beans.factory.annotation.Autowired HealthController controller) {
+		org.junit.jupiter.api.Assertions.assertEquals("UP", controller.health().get("database"));
 	}
 
 }

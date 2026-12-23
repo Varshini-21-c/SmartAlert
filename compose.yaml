@@ -1,0 +1,12 @@
+services:
+  postgres:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: smartalert
+      POSTGRES_PASSWORD: local-only
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - smartalert-data:/var/lib/postgresql/data
+volumes:
+  smartalert-data:

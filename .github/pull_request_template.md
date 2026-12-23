@@ -1,5 +1,14 @@
-## What changed and why?
+## Purpose and scope
+<!-- Explain the problem, expected behavior and related issues. -->
 
-## How did you test it?
+## Changes
+<!-- Describe frontend, backend, infrastructure and data changes. -->
 
-## Any configuration or migration steps?
+## Verification
+<!-- Include commands, results, CI links, untested cases and screenshots for UI changes. -->
+
+## Deployment and migrations
+<!-- List configuration names only, migration order and post-deploy checks. -->
+
+## Risks and rollback
+<!-- Describe compatibility, failure modes, recovery and follow-up work. -->
